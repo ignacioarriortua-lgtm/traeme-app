@@ -106,23 +106,27 @@ class _ComercioDetalleScreenState extends State<ComercioDetalleScreen> {
                       '¿Cómo vas a pagar?',
                       style: TextStyle(fontWeight: FontWeight.bold),
                     ),
-                    RadioListTile<MetodoPago>(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Transferencia a trae.me'),
-                      subtitle: const Text('Pagás el total al Alias TRAEME.APP'),
-                      value: MetodoPago.transferencia,
+                    RadioGroup<MetodoPago>(
                       groupValue: metodoPago,
-                      activeColor: AppTheme.primaryColor,
                       onChanged: (v) => setModalState(() => metodoPago = v!),
-                    ),
-                    RadioListTile<MetodoPago>(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Efectivo al recibir'),
-                      subtitle: const Text('Le pagás al cadete en tu puerta'),
-                      value: MetodoPago.efectivo,
-                      groupValue: metodoPago,
-                      activeColor: AppTheme.primaryColor,
-                      onChanged: (v) => setModalState(() => metodoPago = v!),
+                      child: Column(
+                        children: [
+                          RadioListTile<MetodoPago>(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Transferencia a trae.me'),
+                            subtitle: const Text('Pagás el total al Alias TRAEME.APP'),
+                            value: MetodoPago.transferencia,
+                            activeColor: AppTheme.primaryColor,
+                          ),
+                          RadioListTile<MetodoPago>(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Efectivo al recibir'),
+                            subtitle: const Text('Le pagás al cadete en tu puerta'),
+                            value: MetodoPago.efectivo,
+                            activeColor: AppTheme.primaryColor,
+                          ),
+                        ],
+                      ),
                     ),
                     const Divider(height: 24),
                     Row(
@@ -262,7 +266,7 @@ class _ComercioDetalleScreenState extends State<ComercioDetalleScreen> {
             child: ListView.separated(
               padding: const EdgeInsets.all(16),
               itemCount: widget.comercio.productos.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 final producto = widget.comercio.productos[index];
                 final cantidad = _carrito[producto.id] ?? 0;

@@ -140,7 +140,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               trailing: Switch(
                 value:
                     cadete.estadoValidacion == EstadoValidacionCadete.aprobado,
-                activeColor: AppTheme.successColor,
+                activeThumbColor: AppTheme.successColor,
                 onChanged: (aprobado) {
                   setState(() {
                     cadete.estadoValidacion = aprobado

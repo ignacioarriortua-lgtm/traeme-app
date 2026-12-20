@@ -4,7 +4,7 @@ import '../../services/mock_service.dart';
 import '../../theme/app_theme.dart';
 import 'mandado_libre_screen.dart';
 import 'comercio_detalle_screen.dart';
-
+import 'mis_pedidos_screen.dart';
 class ClienteHomeScreen extends StatefulWidget {
   const ClienteHomeScreen({super.key});
 
@@ -46,10 +46,9 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
             icon: const Icon(Icons.receipt_long_outlined),
             tooltip: 'Mis Pedidos',
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Tenés ${_service.pedidos.length} pedido(s) registrado(s)'),
-                ),
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const MisPedidosScreen()),
               );
             },
           ),
@@ -70,7 +69,7 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
               borderRadius: BorderRadius.circular(18),
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.primaryColor.withOpacity(0.3),
+                  color: AppTheme.primaryColor.withValues(alpha: 0.3),
                   blurRadius: 12,
                   offset: const Offset(0, 6),
                 ),
@@ -138,7 +137,7 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: _categorias.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (context, index) {
                 final cat = _categorias[index];
                 final selected = cat == _categoriaSeleccionada;
@@ -173,7 +172,7 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
                 leading: CircleAvatar(
                   radius: 26,
                   backgroundColor: comercio.abierto
-                      ? AppTheme.primaryColor.withOpacity(0.12)
+                      ? AppTheme.primaryColor.withValues(alpha: 0.12)
                       : Colors.grey.shade200,
                   child: Icon(
                     Icons.storefront,
@@ -192,8 +191,8 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
                         color: comercio.abierto
-                            ? AppTheme.successColor.withOpacity(0.12)
-                            : Colors.red.withOpacity(0.12),
+                            ? AppTheme.successColor.withValues(alpha: 0.12)
+                            : Colors.red.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
