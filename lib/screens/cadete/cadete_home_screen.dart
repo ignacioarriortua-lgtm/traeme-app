@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../models/pedido.dart';
 import '../../models/cadete.dart';
+import '../../models/pedido.dart';
 import '../../services/mock_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/punto_vivo.dart';
 
 class CadeteHomeScreen extends StatefulWidget {
   const CadeteHomeScreen({super.key});
@@ -15,70 +16,247 @@ class _CadeteHomeScreenState extends State<CadeteHomeScreen> {
   final _service = MockService();
   int _tabIndex = 0;
 
+  Cadete get _cadete => _service.cadeteActual;
+
+  void _abrirChatConVecino(Pedido pedido) {
+    final msgCtrl = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.chat_bubble_outline,
+                        color: AppTheme.green),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Chat con el vecino • ${pedido.id}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                          color: AppTheme.dark,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const Divider(),
+                if (pedido.mensajesChat.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 14),
+                    child: Text(
+                      'Todavía no hay mensajes. Podés usar los atajos de abajo para pasar el Alias del local o avisar que estás llegando.',
+                      style: TextStyle(fontSize: 13, color: AppTheme.gray),
+                    ),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 200),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: pedido.mensajesChat.length,
+                      itemBuilder: (_, i) {
+                        final msg = pedido.mensajesChat[i];
+                        final esCadete = msg.startsWith('Cadete:');
+                        return Align(
+                          alignment: esCadete
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: esCadete ? AppTheme.dark : AppTheme.light,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              msg,
+                              style: TextStyle(
+                                color: esCadete ? Colors.white : AppTheme.dark,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                // Plantillas rápidas de 1 toque para el motomandado
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      ActionChip(
+                        backgroundColor: AppTheme.highlightBg,
+                        label: const Text(
+                          'Pasar Alias del kiosco',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.dark,
+                          ),
+                        ),
+                        onPressed: () {
+                          setModalState(() {
+                            pedido.mensajesChat.add(
+                              'Cadete: Ya estoy en el local. El total de los productos es \$____. Podés transferir al Alias: ____ y pasarme captura.',
+                            );
+                          });
+                        },
+                      ),
+                      const SizedBox(width: 8),
+                      ActionChip(
+                        backgroundColor: AppTheme.light,
+                        label: const Text(
+                          'Estoy llegando',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.dark,
+                          ),
+                        ),
+                        onPressed: () {
+                          setModalState(() {
+                            pedido.mensajesChat.add(
+                              'Cadete: ¡Ya salí para tu domicilio! Llego en unos minutos.',
+                            );
+                          });
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: msgCtrl,
+                        decoration: InputDecoration(
+                          hintText: 'Escribí un mensaje...',
+                          isDense: true,
+                          filled: true,
+                          fillColor: AppTheme.light,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(24),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    CircleAvatar(
+                      backgroundColor: AppTheme.dark,
+                      child: IconButton(
+                        icon: const Icon(Icons.send,
+                            color: AppTheme.lime, size: 18),
+                        onPressed: () {
+                          if (msgCtrl.text.trim().isEmpty) return;
+                          setModalState(() {
+                            pedido.mensajesChat
+                                .add('Cadete: ${msgCtrl.text.trim()}');
+                            msgCtrl.clear();
+                          });
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final cadete = _service.cadeteActual;
-
     return Scaffold(
+      backgroundColor: AppTheme.light,
       appBar: AppBar(
-        title: const Text('Panel Cadete • trae.me'),
-        actions: [
-          Row(
-            children: [
-              Text(
-                cadete.disponible ? 'EN LÍNEA' : 'OFF',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
+        backgroundColor: AppTheme.dark,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Row(
+          children: [
+            const Text(
+              'Modo Cadete',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppTheme.lime,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Text(
+                '${_cadete.calificacion.toStringAsFixed(1)} ★',
+                style: const TextStyle(
+                  color: AppTheme.dark,
+                  fontWeight: FontWeight.w900,
                   fontSize: 12,
-                  color: cadete.disponible ? AppTheme.successColor : Colors.grey,
                 ),
               ),
-              Switch(
-                value: cadete.disponible,
-                activeThumbColor: AppTheme.successColor,
-                onChanged: (val) {
-                  if (cadete.estadoValidacion !=
-                      EstadoValidacionCadete.aprobado) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                            'Tus documentos aún deben ser aprobados por Admin'),
-                      ),
-                    );
-                    return;
-                  }
-                  setState(() => cadete.disponible = val);
-                },
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
       body: IndexedStack(
         index: _tabIndex,
         children: [
-          _buildRadarTab(cadete),
-          _buildBilleteraTab(cadete),
-          _buildPapelesTab(cadete),
+          _buildRadarTab(),
+          _buildBilleteraTab(),
+          _buildPapelesTab(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
+        backgroundColor: Colors.white,
+        indicatorColor: AppTheme.highlightBg,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.two_wheeler_outlined),
-            selectedIcon: Icon(Icons.two_wheeler),
+            icon: Icon(Icons.radar_outlined),
+            selectedIcon: Icon(Icons.radar, color: AppTheme.dark),
             label: 'Radar',
           ),
           NavigationDestination(
             icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet),
+            selectedIcon:
+                Icon(Icons.account_balance_wallet, color: AppTheme.dark),
             label: 'Billetera',
           ),
           NavigationDestination(
             icon: Icon(Icons.badge_outlined),
-            selectedIcon: Icon(Icons.badge),
+            selectedIcon: Icon(Icons.badge, color: AppTheme.dark),
             label: 'Mis Papeles',
           ),
         ],
@@ -86,654 +264,762 @@ class _CadeteHomeScreenState extends State<CadeteHomeScreen> {
     );
   }
 
-  // CHAT INTERNO RÁPIDO PARA PASAR ALIAS DEL KIOSCO / STOCK
-  void _abrirChatConVecino(Pedido pedido) {
-    final msgCtrl = TextEditingController();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Chat con vecino • ${pedido.id}',
-                style:
-                    const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              // Atajo rápido para pasar Alias del comercio
-              OutlinedButton.icon(
-                onPressed: () {
-                  msgCtrl.text =
-                      'Hola! Ya estoy en el local. Sale \$15.000. Transferí directo al Alias: ALMACEN.TITO y pasame el comprobante.';
-                },
-                icon: const Icon(Icons.bolt, size: 18),
-                label: const Text('Plantilla: Pasar monto y Alias del local'),
-              ),
-              const Divider(height: 18),
-              if (pedido.mensajesChat.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Text(
-                    'Sin mensajes todavía. Podés avisar si falta stock o mandar el Alias del local.',
-                    style: TextStyle(color: Colors.black54, fontSize: 13),
-                  ),
-                )
-              else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 200),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: pedido.mensajesChat.length,
-                    itemBuilder: (_, i) => Container(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(pedido.mensajesChat[i]),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: msgCtrl,
-                      decoration: InputDecoration(
-                        hintText: 'Escribir al vecino...',
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: () {
-                      if (msgCtrl.text.trim().isEmpty) return;
-                      setModalState(() {
-                        pedido.mensajesChat
-                            .add('Cadete: ${msgCtrl.text.trim()}');
-                        msgCtrl.clear();
-                      });
-                    },
-                    icon: const Icon(Icons.send),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  // PESTAÑA 1: RADAR DE VIAJES
+  Widget _buildRadarTab() {
+    final bool puedeTomarEfectivo =
+        _cadete.aceptaEfectivo && !_cadete.bloqueadoPorDeuda;
 
-  // PESTAÑA 1: RADAR DE VIAJES (GPS + TRAMOS + SWITCH EFECTIVO)
-  Widget _buildRadarTab(Cadete cadete) {
-    final pedidosDisponibles = _service.pedidos
-        .where((p) =>
-            p.estado == EstadoPedido.buscandoCadete ||
-            p.estado == EstadoPedido.enPreparacion ||
-            p.estado == EstadoPedido.enCamino)
+    final disponibles = _service.pedidos.where((p) {
+      if (p.estado != EstadoPedido.buscandoCadete) return false;
+      if (p.metodoPago == MetodoPago.efectivo && !puedeTomarEfectivo) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    final enCurso = _service.pedidos
+        .where((p) => p.estado == EstadoPedido.enCamino)
         .toList();
-
-    if (!cadete.disponible) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.power_settings_new,
-                  size: 64, color: Colors.grey.shade400),
-              const SizedBox(height: 16),
-              const Text(
-                'Estás desconectado',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Activá el interruptor de arriba a la derecha para empezar a recibir mandados y pedidos.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.black54),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // 1. BARRA DE REPUTACIÓN Y PRIORIDAD EN RADAR
+        // TARJETA DE ESTADO EN VIVO + SWITCHES
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade200),
+            color: AppTheme.dark,
+            borderRadius: BorderRadius.circular(20),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(Icons.star, color: Colors.amber, size: 20),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${cadete.calificacion.toStringAsFixed(1)} (${cadete.cantidadViajesCalificados} viajes)',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  if (_cadete.disponible) ...[
+                    const PuntoVivo(),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: Text(
+                      _cadete.disponible
+                          ? 'Conectado en Villa Berthet'
+                          : 'Desconectado',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  Switch(
+                    value: _cadete.disponible,
+                    activeThumbColor: AppTheme.lime,
+                    onChanged: (v) => setState(() => _cadete.disponible = v),
                   ),
                 ],
               ),
-              if (cadete.tienePrioridadRadar)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade50,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'Prioridad en Radar',
-                    style: TextStyle(
-                      color: AppTheme.successColor,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        // 2. SWITCH DEL CADETE: ACEPTO EFECTIVO / SOLO TRANSFERENCIA
-        SwitchListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14),
-          tileColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: Colors.grey.shade200),
-          ),
-          title: const Text('Acepto viajes en efectivo',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-          subtitle: Text(
-            cadete.bloqueadoPorDeuda
-                ? 'Pausado temporalmente por tope de deuda. Seguí tomando transferencias.'
-                : (cadete.aceptaEfectivo
-                    ? 'Ves viajes en efectivo y por transferencia'
-                    : 'Solo estás viendo viajes pagos por transferencia'),
-            style: const TextStyle(fontSize: 12),
-          ),
-          value: cadete.aceptaEfectivo && !cadete.bloqueadoPorDeuda,
-          activeThumbColor: AppTheme.primaryColor,
-          onChanged: cadete.bloqueadoPorDeuda
-              ? null
-              : (val) => setState(() => cadete.aceptaEfectivo = val),
-        ),
-        const SizedBox(height: 12),
-
-        // 3. BANNER AMIGABLE DE BILLETERA HÍBRIDA
-        _buildBannerAlertaDeuda(cadete),
-
-        Text(
-          'Pedidos activos (${pedidosDisponibles.length})',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-
-        if (pedidosDisponibles.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 40),
-            child: Center(
-              child: Text(
-                'No hay viajes pendientes en este momento.\nProbá crear uno desde el perfil Vecino.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.black54),
-              ),
-            ),
-          ),
-
-        ...pedidosDisponibles.map((pedido) {
-          final bool ocultarEfectivo =
-              cadete.bloqueadoPorDeuda || !cadete.aceptaEfectivo;
-          if (ocultarEfectivo && pedido.metodoPago == MetodoPago.efectivo) {
-            return const SizedBox.shrink();
-          }
-
-          final bool enCamino = pedido.estado == EstadoPedido.enCamino;
-          final String etiquetaTipo = pedido.tipo == TipoPedido.farmacia
-              ? (pedido.esIdaYVuelta
-                  ? 'FARMACIA • IDA Y VUELTA'
-                  : 'FARMACIA DIRECTA')
-              : (pedido.tipo == TipoPedido.mandado
-                  ? (pedido.esIdaYVuelta
-                      ? 'MANDADO • IDA Y VUELTA'
-                      : 'MANDADO LIBRE')
-                  : (pedido.comercioNombre ?? 'COMERCIO'));
-
-          final Color colorChip = pedido.tipo == TipoPedido.farmacia
-              ? Colors.teal
-              : (pedido.tipo == TipoPedido.mandado
-                  ? Colors.deepPurple
-                  : AppTheme.secondaryColor);
-
-          return Card(
-            margin: const EdgeInsets.only(bottom: 14),
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(
-                color: enCamino ? AppTheme.primaryColor : Colors.grey.shade200,
-                width: enCamino ? 2 : 1,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Chip(
-                          label: Text(
-                            etiquetaTipo,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
-                            ),
-                          ),
-                          backgroundColor: colorChip,
+                  if (_cadete.tienePrioridadRadar)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.lime,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Text(
+                        'Prioridad Radar (+20s ventaja)',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.dark,
                         ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            'Ganás \$${pedido.gananciaCadete.toStringAsFixed(0)}',
-                            style: const TextStyle(
-                              color: AppTheme.successColor,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 18,
-                            ),
-                          ),
-                          const Text('neto para vos',
-                              style: TextStyle(
-                                  fontSize: 11, color: Colors.black54)),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-
-                  // ECUACIÓN GPS: TRAMO 1 + TRAMO 2 ANTES DE ACEPTAR
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Row(
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      'Moto: ${_cadete.patenteMoto}',
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(color: Colors.white24, height: 22),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.route,
-                            size: 18, color: AppTheme.secondaryColor),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Recorrido total: ${pedido.distanciaTotalKm.toStringAsFixed(1)} km '
-                            '(${(pedido.distanciaAproximacionKm * 10).round()} cuadras al retiro + '
-                            '${(pedido.distanciaEntregaKm * 10).round()} cuadras al cliente)',
-                            style: const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w600),
+                        const Text(
+                          'Aceptar viajes en efectivo',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        Text(
+                          _cadete.bloqueadoPorDeuda
+                              ? 'Pausado por tope -\$3.000 (solo transferencias)'
+                              : 'Si lo apagás, ves solo viajes pagos por transferencia',
+                          style: TextStyle(
+                            color: _cadete.bloqueadoPorDeuda
+                                ? AppTheme.lime
+                                : Colors.white70,
+                            fontSize: 11.5,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-
-                  Text(
-                    pedido.detalle,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold, fontSize: 15),
-                  ),
-                  if (pedido.comercioPreferido != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      'Local pedido por vecino: ${pedido.comercioPreferido}',
-                      style: const TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.primaryColor,
-                          fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                  if (pedido.tipo != TipoPedido.comercio) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      'Si no hay stock: ${_textoContingencia(pedido.contingenciaStock)}',
-                      style:
-                          const TextStyle(fontSize: 12, color: Colors.black54),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      const Icon(Icons.store,
-                          size: 16, color: AppTheme.primaryColor),
-                      const SizedBox(width: 6),
-                      Expanded(child: Text('Retiro: ${pedido.direccionRetiro}')),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.flag,
-                          size: 16, color: AppTheme.successColor),
-                      const SizedBox(width: 6),
-                      Expanded(
-                          child: Text('Entrega: ${pedido.direccionEntrega}')),
-                    ],
-                  ),
-                  const Divider(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          pedido.metodoPago == MetodoPago.efectivo
-                              ? 'Envío en efectivo: \$${pedido.totalCliente.toStringAsFixed(0)}'
-                              : 'Envío ya pago (MP)',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: pedido.metodoPago == MetodoPago.efectivo
-                                ? Colors.orange.shade800
-                                : AppTheme.successColor,
-                          ),
-                        ),
-                      ),
-                      if (enCamino)
-                        IconButton(
-                          tooltip: 'Chat / Pasar Alias',
-                          onPressed: () => _abrirChatConVecino(pedido),
-                          icon: const Icon(Icons.chat_outlined,
-                              color: AppTheme.secondaryColor),
-                        ),
-                      if (!enCamino)
-                        ElevatedButton(
-                          onPressed: () {
-                            setState(() {
-                              pedido.estado = EstadoPedido.enCamino;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text(
-                                      '¡Viaje tomado! Ya podés chatear con el vecino')),
-                            );
-                          },
-                          child: const Text('Tomar Viaje'),
-                        )
-                      else
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.successColor,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              _service.completarEntregaCadete(pedido);
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                backgroundColor: AppTheme.successColor,
-                                content: Text(
-                                    '¡Entrega finalizada y billetera actualizada!'),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.check),
-                          label: const Text('Entregado'),
-                        ),
-                    ],
+                  Switch(
+                    value: puedeTomarEfectivo,
+                    activeThumbColor: AppTheme.lime,
+                    onChanged: _cadete.bloqueadoPorDeuda
+                        ? null
+                        : (v) => setState(() => _cadete.aceptaEfectivo = v),
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+
+        // AVISO DE BILLETERA SI CORRESPONDE
+        if (_cadete.nivelAlertaDeuda != NivelAlertaDeuda.sinAlerta) ...[
+          const SizedBox(height: 12),
+          _buildBannerDeuda(_cadete.nivelAlertaDeuda),
+        ],
+
+        // VIAJES EN CURSO
+        if (enCurso.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          const Text(
+            'Tu viaje en curso',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+              color: AppTheme.dark,
             ),
-          );
-        }),
+          ),
+          const SizedBox(height: 10),
+          ...enCurso.map((p) => _buildCardViaje(p, esEnCurso: true)),
+        ],
+
+        // VIAJES DISPONIBLES EN EL RADAR
+        const SizedBox(height: 20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'Disponibles en el Radar',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: AppTheme.dark,
+              ),
+            ),
+            Text(
+              '${disponibles.length} viaje(s)',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.gray,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (!_cadete.disponible)
+          const _EstadoVacioBox(
+            emoji: '😴',
+            titulo: 'Estás desconectado',
+            subtitulo:
+                'Activá el switch de arriba para empezar a recibir pedidos.',
+          )
+        else if (disponibles.isEmpty)
+          const _EstadoVacioBox(
+            emoji: '📡',
+            titulo: 'Escaneando Villa Berthet...',
+            subtitulo:
+                'Apenas un comercio marque "Listo para retirar" o entre un Mandado Libre, te aparece acá.',
+          )
+        else
+          ...disponibles.map((p) => _buildCardViaje(p, esEnCurso: false)),
       ],
     );
   }
 
-  Widget _buildBannerAlertaDeuda(Cadete cadete) {
-    final nivel = cadete.nivelAlertaDeuda;
-    if (nivel == NivelAlertaDeuda.sinAlerta) return const SizedBox.shrink();
-
-    Color fondo;
-    Color borde;
-    Color textoColor;
-    String mensaje;
-
-    if (nivel == NivelAlertaDeuda.efectivoPausado) {
-      fondo = Colors.red.shade50;
-      borde = Colors.red.shade300;
-      textoColor = Colors.red.shade900;
-      mensaje =
-          'Llegaste al tope de efectivo (\$${cadete.saldoComision.toStringAsFixed(0)}). No salís de la app: seguí tomando viajes por transferencia y tu deuda baja sola.';
-    } else if (nivel == NivelAlertaDeuda.alertaAmarilla) {
-      fondo = Colors.amber.shade50;
-      borde = Colors.amber.shade400;
-      textoColor = Colors.amber.shade900;
-      mensaje =
-          'Estás cerca del tope (\$${cadete.saldoComision.toStringAsFixed(0)} / -\$3.000). Podés hacer viajes por transferencia o cargar saldo desde tu Billetera.';
-    } else {
-      fondo = Colors.blue.shade50;
-      borde = Colors.blue.shade200;
-      textoColor = Colors.blue.shade900;
-      mensaje =
-          'Llevás \$${cadete.saldoComision.toStringAsFixed(0)} de comisión en efectivo. Podés saldarlo cuando quieras o sumar saldo a favor para no cortar el ritmo.';
-    }
+  Widget _buildCardViaje(Pedido p, {required bool esEnCurso}) {
+    final gananciaNeta = p.costoEnvio - p.comisionApp;
+    final esEfectivo = p.metodoPago == MetodoPago.efectivo;
+    final esIdaYVuelta = p.detalle.toLowerCase().contains('receta') ||
+        p.detalle.toLowerCase().contains('ida y vuelta');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: fondo,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borde),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: esEnCurso ? AppTheme.green : AppTheme.border,
+          width: esEnCurso ? 1.8 : 1,
+        ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, color: textoColor),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              mensaje,
-              style: TextStyle(
-                  color: textoColor, fontSize: 12.5, fontWeight: FontWeight.w600),
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.highlightBg,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        p.id,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12,
+                          color: AppTheme.dark,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: esEfectivo
+                            ? Colors.orange.shade50
+                            : AppTheme.green.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        esEfectivo ? 'Efectivo' : 'Transferencia',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 11.5,
+                          color: esEfectivo
+                              ? Colors.orange.shade800
+                              : AppTheme.dark,
+                        ),
+                      ),
+                    ),
+                    if (esIdaYVuelta)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.lime,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Text(
+                          'Ida y vuelta',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11.5,
+                            color: AppTheme.dark,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text(
+                    'Tu ganancia',
+                    style: TextStyle(fontSize: 11, color: AppTheme.gray),
+                  ),
+                  Text(
+                    '\$${gananciaNeta.toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: AppTheme.green,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            p.comercioNombre ?? 'Mandado Libre',
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 15.5,
+              color: AppTheme.dark,
             ),
           ),
+          const SizedBox(height: 3),
+          Text(
+            p.detalle,
+            style: const TextStyle(fontSize: 13, color: AppTheme.gray),
+          ),
+          const Divider(height: 20),
+          Row(
+            children: [
+              const Icon(Icons.storefront_outlined,
+                  size: 16, color: AppTheme.green),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Tramo 1 (Retiro): ${p.direccionRetiro}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              const Icon(Icons.location_on_outlined,
+                  size: 16, color: AppTheme.dark),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Tramo 2 (Entrega): ${p.direccionEntrega}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (!esEnCurso)
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.dark,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: () {
+                  setState(() => p.estado = EstadoPedido.enCamino);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: AppTheme.green,
+                      content: Text('¡Tomaste el viaje ${p.id}!'),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.two_wheeler, color: AppTheme.lime),
+                label: const Text(
+                  'Aceptar Viaje',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
+              ),
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.dark,
+                      side: const BorderSide(color: AppTheme.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () => _abrirChatConVecino(p),
+                    icon: const Icon(Icons.chat_outlined, size: 17),
+                    label: const Text(
+                      'Chat / Alias',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.green,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () {
+                      setState(() => _service.completarEntregaCadete(p));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          backgroundColor: AppTheme.dark,
+                          content: Text(
+                            'Entrega ${p.id} completada. Billetera actualizada.',
+                          ),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.check_circle_outline, size: 18),
+                    label: const Text(
+                      'Entregado',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
     );
   }
 
-  String _textoContingencia(ContingenciaStock c) {
-    switch (c) {
-      case ContingenciaStock.avisar:
-        return 'Avisar por chat';
-      case ContingenciaStock.traerParecido:
-        return 'Traer algo parecido';
-      case ContingenciaStock.cancelar:
-        return 'Cancelar si no hay';
-    }
-  }
-
-  // PESTAÑA 2: BILLETERA HÍBRIDA (CUENTA CORRIENTE + RECARGA OPCIONAL)
-  Widget _buildBilleteraTab(Cadete cadete) {
-    final bool debePlata = cadete.saldoComision < 0;
+  // PESTAÑA 2: BILLETERA HÍBRIDA AMIGABLE
+  Widget _buildBilleteraTab() {
+    final saldo = _cadete.saldoComision;
+    final esNegativo = saldo < 0;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       children: [
         Container(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppTheme.secondaryColor,
-            borderRadius: BorderRadius.circular(18),
+            color: AppTheme.dark,
+            borderRadius: BorderRadius.circular(22),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Billetera Híbrida trae.me',
-                style: TextStyle(color: Colors.white70, fontSize: 14),
+                'Saldo de comisiones (80/20)',
+                style: TextStyle(color: Colors.white70, fontSize: 13),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
-                '\$${cadete.saldoComision.toStringAsFixed(0)}',
+                '${esNegativo ? '-' : ''}\$${saldo.abs().toStringAsFixed(0)}',
                 style: TextStyle(
-                  color: debePlata ? Colors.amber : AppTheme.successColor,
+                  color: esNegativo ? AppTheme.lime : Colors.white,
                   fontSize: 36,
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               Text(
-                debePlata
-                    ? 'Comisión acumulada en efectivo (Colchón hasta \$${cadete.limiteDeudaEfectivo.toStringAsFixed(0)})'
-                    : 'Tenés saldo a favor. Podés trabajar tranquilo sin cortar el efectivo.',
-                style: const TextStyle(color: Colors.white70, fontSize: 13),
+                esNegativo
+                    ? 'Tope de efectivo: -\$3.000 • Nunca te echamos de la app.'
+                    : 'Tenés saldo a favor para trabajar tranquilo.',
+                style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.lime,
+                    foregroundColor: AppTheme.dark,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () {
+                    setState(() => _cadete.saldoComision += 3000);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        backgroundColor: AppTheme.green,
+                        content:
+                            Text('Acreditaste +\$3.000 de saldo a favor (demo).'),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.add_card_rounded),
+                  label: const Text(
+                    'Cargar saldo a favor (+\$3.000)',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
               ),
             ],
           ),
         ),
+        const SizedBox(height: 14),
+        _buildBannerDeuda(_cadete.nivelAlertaDeuda),
         const SizedBox(height: 16),
-        _buildBannerAlertaDeuda(cadete),
-        if (debePlata) ...[
-          ElevatedButton.icon(
-            onPressed: () {
-              setState(() => cadete.saldoComision = 0);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  backgroundColor: AppTheme.successColor,
-                  content: Text('¡Comisión saldada! Tu billetera quedó en \$0'),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.border),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '¿Cómo funciona la Billetera Híbrida?',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 15,
+                  color: AppTheme.dark,
                 ),
-              );
-            },
-            icon: const Icon(Icons.payments_outlined),
-            label: Text(
-                'Saldar comisión ahora (\$${cadete.saldoComision.abs().toStringAsFixed(0)})'),
+              ),
+              SizedBox(height: 8),
+              Text(
+                '• Arrancás en \$0 sin poner plata de entrada.\n'
+                '• En -\$1.500 recibís un aviso amigable.\n'
+                '• En -\$2.500 te avisamos que estás cerca del tope.\n'
+                '• En -\$3.000 solo se pausan viajes en efectivo; seguís tomando transferencias que bajan el saldo automáticamente.',
+                style: TextStyle(
+                    fontSize: 13, color: AppTheme.gray, height: 1.45),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBannerDeuda(NivelAlertaDeuda nivel) {
+    Color bg;
+    Color border;
+    String titulo;
+    String detalle;
+
+    switch (nivel) {
+      case NivelAlertaDeuda.sinAlerta:
+        bg = AppTheme.highlightBg;
+        border = AppTheme.green;
+        titulo = 'Cuenta al día';
+        detalle = 'Podés tomar viajes en efectivo y por transferencia.';
+        break;
+      case NivelAlertaDeuda.avisoAmigable:
+        bg = Colors.blue.shade50;
+        border = Colors.blue.shade300;
+        titulo = 'Aviso amigable (-\$1.500)';
+        detalle =
+            'Podés saldarlo cuando quieras o cargar saldo a favor para no cortar ritmo.';
+        break;
+      case NivelAlertaDeuda.alertaAmarilla:
+        bg = Colors.amber.shade50;
+        border = Colors.amber.shade400;
+        titulo = 'Cerca del tope (-\$2.500)';
+        detalle =
+            'Hacé un par de viajes por transferencia para bajarlo solo o transferí a TRAEME.APP.';
+        break;
+      case NivelAlertaDeuda.efectivoPausado:
+        bg = Colors.orange.shade50;
+        border = Colors.orange.shade400;
+        titulo = 'Efectivo pausado temporalmente';
+        detalle =
+            'Seguís activo en la app: tomá viajes por transferencia y tu saldo vuelve a habilitar efectivo solo.';
+        break;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            titulo,
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 14,
+              color: AppTheme.dark,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            detalle,
+            style: const TextStyle(fontSize: 12.5, color: AppTheme.dark),
+          ),
         ],
-        const Text(
-          'Cargar saldo a favor (Opcional)',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'Si preferís trabajar adelantado y no ver avisos de efectivo, podés sumar crédito cuando quieras.',
-          style: TextStyle(fontSize: 13, color: Colors.black54),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () {
-                  setState(() => _service.cargarSaldoAFavorCadete(3000));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Sumaste \$3.000 de crédito')),
-                  );
-                },
-                child: const Text('+ \$3.000'),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: () {
-                  setState(() => _service.cargarSaldoAFavorCadete(5000));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Sumaste \$5.000 de crédito')),
-                  );
-                },
-                child: const Text('+ \$5.000'),
-              ),
-            ),
-          ],
-        ),
-      ],
+      ),
     );
   }
 
-  // PESTAÑA 3: DOCUMENTACIÓN Y REPUTACIÓN
-  Widget _buildPapelesTab(Cadete cadete) {
+  // PESTAÑA 3: MIS PAPELES
+  Widget _buildPapelesTab() {
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       children: [
-        ListTile(
-          tileColor: Colors.white,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          leading: const Icon(Icons.verified_user,
-              color: AppTheme.successColor, size: 32),
-          title: Text(cadete.nombre,
-              style: const TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: Text(
-            'Patente: ${cadete.patenteMoto} • ${cadete.calificacion.toStringAsFixed(1)} ★\nEstado: ${cadete.estadoValidacion.name.toUpperCase()}',
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppTheme.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      _cadete.nombre,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: AppTheme.dark,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: _cadete.estadoValidacion ==
+                              EstadoValidacionCadete.aprobado
+                          ? AppTheme.lime
+                          : Colors.amber.shade100,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      _cadete.estadoValidacion.name.toUpperCase(),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11.5,
+                        color: AppTheme.dark,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Tel: ${_cadete.telefono} • Patente: ${_cadete.patenteMoto}',
+                style: const TextStyle(fontSize: 13, color: AppTheme.gray),
+              ),
+              const Divider(height: 24),
+              _DocCheckRow('DNI vigente', _cadete.tieneDni),
+              _DocCheckRow('Carnet de conducir', _cadete.tieneCarnet),
+              _DocCheckRow('Cédula de la moto', _cadete.tieneCedula),
+              _DocCheckRow('Seguro al día', _cadete.tieneSeguro),
+            ],
           ),
         ),
-        const SizedBox(height: 20),
-        const Text(
-          'Documentación Obligatoria',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 12),
-        _docItem('DNI (Frente y Dorso)', cadete.tieneDni),
-        _docItem('Licencia de Conducir (Carnet vigente)', cadete.tieneCarnet),
-        _docItem('Cédula de la Moto', cadete.tieneCedula),
-        _docItem('Seguro Obligatorio al día', cadete.tieneSeguro),
       ],
     );
   }
+}
 
-  Widget _docItem(String titulo, bool cargado) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: Icon(
-          cargado ? Icons.check_circle : Icons.upload_file,
-          color: cargado ? AppTheme.successColor : AppTheme.primaryColor,
-        ),
-        title: Text(titulo),
-        trailing: Text(
-          cargado ? 'Verificado' : 'Subir foto',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: cargado ? AppTheme.successColor : AppTheme.primaryColor,
+class _DocCheckRow extends StatelessWidget {
+  final String label;
+  final bool ok;
+
+  const _DocCheckRow(this.label, this.ok);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Icon(
+            ok ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: ok ? AppTheme.green : AppTheme.gray,
+            size: 20,
           ),
-        ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppTheme.dark,
+              ),
+            ),
+          ),
+          Text(
+            ok ? 'Verificado' : 'Pendiente',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: ok ? AppTheme.green : Colors.orange.shade700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EstadoVacioBox extends StatelessWidget {
+  final String emoji;
+  final String titulo;
+  final String subtitulo;
+
+  const _EstadoVacioBox({
+    required this.emoji,
+    required this.titulo,
+    required this.subtitulo,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 38)),
+          const SizedBox(height: 8),
+          Text(
+            titulo,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              color: AppTheme.dark,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitulo,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: AppTheme.gray),
+          ),
+        ],
       ),
     );
   }

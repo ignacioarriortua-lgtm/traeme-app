@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../models/comercio.dart';
-import '../../models/producto.dart';
 import '../../models/pedido.dart';
+import '../../models/producto.dart';
 import '../../services/mock_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/punto_vivo.dart';
 
 class ComercioHomeScreen extends StatefulWidget {
   const ComercioHomeScreen({super.key});
@@ -17,7 +18,6 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
   int _tabIndex = 0;
   bool _alertaLlamadaOpcional = false;
 
-  // Simulamos que el comercio logueado es el primero ("Rotisería El Centro")
   Comercio get _miComercio => _service.comercios.first;
 
   @override
@@ -29,12 +29,22 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
         .toList();
 
     return Scaffold(
+      backgroundColor: AppTheme.light,
       appBar: AppBar(
-        title: Text(_miComercio.nombre),
+        backgroundColor: AppTheme.dark,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Text(
+          _miComercio.nombre,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+        ),
         actions: [
           IconButton(
             tooltip: 'Configurar alertas',
-            icon: const Icon(Icons.notifications_active_outlined),
+            icon: const Icon(Icons.notifications_active_outlined,
+                color: AppTheme.lime),
             onPressed: _abrirConfigAlertas,
           ),
         ],
@@ -48,16 +58,18 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
+        backgroundColor: Colors.white,
+        indicatorColor: AppTheme.highlightBg,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
+            selectedIcon: Icon(Icons.receipt_long, color: AppTheme.dark),
             label: 'Pedidos',
           ),
           NavigationDestination(
             icon: Icon(Icons.restaurant_menu_outlined),
-            selectedIcon: Icon(Icons.restaurant_menu),
+            selectedIcon: Icon(Icons.restaurant_menu, color: AppTheme.dark),
             label: 'Mi Menú',
           ),
         ],
@@ -65,42 +77,55 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
     );
   }
 
-  // CONFIGURACIÓN DE ESCALERA DE ALERTAS (NO INVASIVA AL PRINCIPIO)
   void _abrirConfigAlertas() {
     showDialog(
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Alertas de pedidos nuevos'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                '• Minuto 0: Alarma sonora fuerte en la app.\n'
-                '• Minuto 2: Aviso automático por WhatsApp.\n'
-                '• Minuto 5: Cancelación automática para cuidar al vecino.',
-                style: TextStyle(fontSize: 13),
-              ),
-              const Divider(height: 20),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Llamada IP de respaldo (Opcional)'),
-                subtitle: const Text(
-                  'Activalo solo si querés que suene el teléfono si pasan 2 min sin ver el pedido.',
-                  style: TextStyle(fontSize: 12),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text(
+            'Alertas de pedidos nuevos',
+            style: TextStyle(fontWeight: FontWeight.w900, color: AppTheme.dark),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '• Minuto 0: Alarma sonora fuerte en la app.\n'
+                  '• Minuto 2: Aviso automático por WhatsApp.\n'
+                  '• Minuto 5: Cancelación automática para cuidar al vecino.',
+                  style: TextStyle(fontSize: 13, height: 1.4),
                 ),
-                value: _alertaLlamadaOpcional,
-                activeThumbColor: AppTheme.primaryColor,
-                onChanged: (v) {
-                  setDialogState(() => _alertaLlamadaOpcional = v);
-                  setState(() => _alertaLlamadaOpcional = v);
-                },
-              ),
-            ],
+                const Divider(height: 20),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    'Llamada IP de respaldo (Opcional)',
+                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                  subtitle: const Text(
+                    'Activalo solo si querés que suene el teléfono si pasan 2 min sin ver el pedido.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  value: _alertaLlamadaOpcional,
+                  activeThumbColor: AppTheme.green,
+                  onChanged: (v) {
+                    setDialogState(() => _alertaLlamadaOpcional = v);
+                    setState(() => _alertaLlamadaOpcional = v);
+                  },
+                ),
+              ],
+            ),
           ),
           actions: [
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.dark,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () => Navigator.pop(ctx),
               child: const Text('Listo'),
             ),
@@ -110,27 +135,29 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
     );
   }
 
-  // PESTAÑA 1: PEDIDOS ENTRANTES AL COMERCIO
   Widget _buildPedidosTab(List<Pedido> pedidos) {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Container(
           margin: const EdgeInsets.only(bottom: 14),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.blue.shade200),
+            color: AppTheme.dark,
+            borderRadius: BorderRadius.circular(16),
           ),
           child: const Row(
             children: [
-              Icon(Icons.notifications_active, color: Colors.blue, size: 20),
+              PuntoVivo(),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Alertas activas: Alarma en app (0 min) → WhatsApp automático (2 min).',
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  'Alertas activas: App (0 min) → WhatsApp automático (2 min).',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ],
@@ -138,18 +165,38 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
         ),
         Text(
           'Pedidos del local (${pedidos.length})',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+            color: AppTheme.dark,
+          ),
         ),
         const SizedBox(height: 12),
         if (pedidos.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 40),
-            child: Center(
-              child: Text(
-                'Todavía no entraron pedidos para este comercio.\nProbá hacer una compra desde el perfil Vecino.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.black54),
-              ),
+          Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: const Column(
+              children: [
+                Text('🍔', style: TextStyle(fontSize: 38)),
+                SizedBox(height: 8),
+                Text(
+                  'Todavía no entraron pedidos para este comercio.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800, color: AppTheme.dark),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Probá hacer una compra desde el perfil Vecino para verlo entrar acá.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 13, color: AppTheme.gray),
+                ),
+              ],
             ),
           ),
         ...pedidos.map((pedido) {
@@ -160,105 +207,137 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
           final bool enCocina = pedido.aceptadoPorComercio &&
               pedido.estado == EstadoPedido.enPreparacion;
 
-          return Card(
+          return Container(
             margin: const EdgeInsets.only(bottom: 14),
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: BorderSide(
-                color: sinAceptar ? AppTheme.primaryColor : Colors.grey.shade200,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: sinAceptar ? AppTheme.green : AppTheme.border,
                 width: sinAceptar ? 2 : 1,
               ),
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        pedido.id,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      pedido.id,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                        color: AppTheme.dark,
                       ),
-                      Chip(
-                        label: Text(
-                          pedido.estado.name.toUpperCase(),
-                          style: const TextStyle(
-                              fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: AppTheme.highlightBg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        pedido.estado.name.toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w900,
+                          color: AppTheme.dark,
                         ),
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  pedido.detalle,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.dark,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    pedido.detalle,
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Entrega: ${pedido.direccionEntrega}',
-                    style: const TextStyle(color: Colors.black54, fontSize: 13),
-                  ),
-                  const Divider(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Entrega: ${pedido.direccionEntrega}',
+                  style: const TextStyle(color: AppTheme.gray, fontSize: 13),
+                ),
+                const Divider(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
                         'Comida: \$${pedido.subtotalProductos.toStringAsFixed(0)}',
                         style: const TextStyle(
-                            fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
-                      if (esperandoPago)
-                        const Text(
-                          'Esperando pago...',
-                          style: TextStyle(
-                              color: Colors.orange,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12),
-                        )
-                      else if (sinAceptar)
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            setState(() {
-                              pedido.aceptadoPorComercio = true;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Pedido aceptado. El vecino ya no puede cancelar sin cargo.'),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.check_circle_outline),
-                          label: const Text('Aceptar Pedido'),
-                        )
-                      else if (enCocina)
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.successColor,
-                          ),
-                          onPressed: () {
-                            setState(() {
-                              pedido.estado = EstadoPedido.buscandoCadete;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    '¡Pedido listo! Ya figura en el Radar de los cadetes.'),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.two_wheeler),
-                          label: const Text('Listo para retirar'),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                          color: AppTheme.green,
                         ),
-                    ],
-                  ),
-                ],
-              ),
+                      ),
+                    ),
+                    if (esperandoPago)
+                      const Text(
+                        'Esperando pago...',
+                        style: TextStyle(
+                          color: Colors.orange,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                        ),
+                      )
+                    else if (sinAceptar)
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.dark,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () {
+                          setState(() => pedido.aceptadoPorComercio = true);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              backgroundColor: AppTheme.green,
+                              content: Text(
+                                'Pedido aceptado. El vecino ya no puede cancelar sin cargo.',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.check_circle_outline,
+                            size: 18, color: AppTheme.lime),
+                        label: const Text('Aceptar'),
+                      )
+                    else if (enCocina)
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.green,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            pedido.estado = EstadoPedido.buscandoCadete;
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              backgroundColor: AppTheme.dark,
+                              content: Text(
+                                '¡Pedido listo! Ya figura en el Radar de los cadetes.',
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.two_wheeler, size: 18),
+                        label: const Text('Listo'),
+                      ),
+                  ],
+                ),
+              ],
             ),
           );
         }),
@@ -266,12 +345,8 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
     );
   }
 
-  // PLANTILLA RÁPIDA DE PRODUCTOS MÁS VENDIDOS (ESCENARIO B)
   void _abrirPlantillaRapida() {
-    final plantilla =
-        _service.plantillasPorRubro[_miComercio.categoria] ?? [];
-
-    // Filtramos los que el comercio todavía no tiene cargados
+    final plantilla = _service.plantillasPorRubro[_miComercio.categoria] ?? [];
     final existentes =
         _miComercio.productos.map((p) => p.nombre.toLowerCase()).toSet();
     final sugeridos = plantilla
@@ -291,120 +366,141 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Carga rápida • ${_miComercio.categoria}',
-                style:
-                    const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const Text(
-                'Tildá los clásicos que vendés y ajustá tu precio. Arrancan con foto genérica editable.',
-                style: TextStyle(fontSize: 12.5, color: Colors.black54),
-              ),
-              const Divider(height: 20),
-              if (sugeridos.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
-                  child: Center(
-                    child: Text(
-                        'Ya cargaste todos los clásicos de la plantilla de tu rubro.'),
+        builder: (ctx, setModalState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Carga rápida • ${_miComercio.categoria}',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: AppTheme.dark,
                   ),
-                )
-              else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 300),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: sugeridos.length,
-                    itemBuilder: (_, i) {
-                      final item = sugeridos[i];
-                      return CheckboxListTile(
-                        contentPadding: EdgeInsets.zero,
-                        value: seleccionados[i] ?? false,
-                        onChanged: (v) =>
-                            setModalState(() => seleccionados[i] = v ?? false),
-                        title: Text(item['nombre'] as String,
+                ),
+                const Text(
+                  'Tildá los clásicos que vendés y ajustá tu precio. Arrancan con foto genérica editable.',
+                  style: TextStyle(fontSize: 12.5, color: AppTheme.gray),
+                ),
+                const Divider(height: 20),
+                if (sugeridos.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 20),
+                    child: Center(
+                      child: Text(
+                        'Ya cargaste todos los clásicos de la plantilla de tu rubro.',
+                      ),
+                    ),
+                  )
+                else
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 300),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: sugeridos.length,
+                      itemBuilder: (_, i) {
+                        final item = sugeridos[i];
+                        return CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          activeColor: AppTheme.green,
+                          value: seleccionados[i] ?? false,
+                          onChanged: (v) => setModalState(
+                              () => seleccionados[i] = v ?? false),
+                          title: Text(
+                            item['nombre'] as String,
                             style: const TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 14)),
-                        secondary: SizedBox(
-                          width: 90,
-                          child: TextField(
-                            controller: preciosCtrl[i],
-                            keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              prefixText: '\$',
-                              isDense: true,
-                              border: OutlineInputBorder(),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                              color: AppTheme.dark,
                             ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              const SizedBox(height: 12),
-              if (sugeridos.isNotEmpty)
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      int agregados = 0;
-                      setState(() {
-                        for (int i = 0; i < sugeridos.length; i++) {
-                          if (seleccionados[i] == true) {
-                            final precio =
-                                double.tryParse(preciosCtrl[i]!.text) ??
-                                    (sugeridos[i]['precio'] as double);
-                            _miComercio.productos.add(
-                              Producto(
-                                id: 'p-${DateTime.now().millisecondsSinceEpoch}-$i',
-                                comercioId: _miComercio.id,
-                                nombre: sugeridos[i]['nombre'] as String,
-                                descripcion: 'Clásico del local',
-                                precio: precio,
-                                disponible: true,
-                                esFotoGenerica: true,
+                          secondary: SizedBox(
+                            width: 90,
+                            child: TextField(
+                              controller: preciosCtrl[i],
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                prefixText: '\$',
+                                isDense: true,
+                                border: OutlineInputBorder(),
                               ),
-                            );
-                            agregados++;
-                          }
-                        }
-                      });
-                      Navigator.pop(ctx);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: AppTheme.successColor,
-                          content: Text(
-                              '¡Sumaste $agregados producto(s) a tu menú en segundos!'),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.bolt),
-                    label: const Text('Agregar seleccionados al menú'),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-            ],
+                const SizedBox(height: 12),
+                if (sugeridos.isNotEmpty)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.dark,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: () {
+                        int agregados = 0;
+                        setState(() {
+                          for (int i = 0; i < sugeridos.length; i++) {
+                            if (seleccionados[i] == true) {
+                              final precio =
+                                  double.tryParse(preciosCtrl[i]!.text) ??
+                                      (sugeridos[i]['precio'] as double);
+                              _miComercio.productos.add(
+                                Producto(
+                                  id: 'p-${DateTime.now().millisecondsSinceEpoch}-$i',
+                                  comercioId: _miComercio.id,
+                                  nombre: sugeridos[i]['nombre'] as String,
+                                  descripcion: 'Clásico del local',
+                                  precio: precio,
+                                  disponible: true,
+                                  esFotoGenerica: true,
+                                ),
+                              );
+                              agregados++;
+                            }
+                          }
+                        });
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            backgroundColor: AppTheme.green,
+                            content: Text(
+                              '¡Sumaste $agregados producto(s) a tu menú!',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.bolt, color: AppTheme.lime),
+                      label: const Text('Agregar seleccionados al menú'),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  // EDITAR FOTO GENÉRICA -> FOTO REAL Y PRECIO DEL PRODUCTO
   void _editarProducto(Producto prod) {
     final precioCtrl =
         TextEditingController(text: prod.precio.toStringAsFixed(0));
@@ -413,76 +509,84 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
       context: context,
       builder: (_) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(prod.nombre),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: prod.esFotoGenerica
-                      ? Colors.grey.shade100
-                      : Colors.green.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            prod.nombre,
+            style: const TextStyle(
+                fontWeight: FontWeight.w900, color: AppTheme.dark),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
                     color: prod.esFotoGenerica
-                        ? Colors.grey.shade300
-                        : AppTheme.successColor,
+                        ? AppTheme.light
+                        : AppTheme.highlightBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color:
+                          prod.esFotoGenerica ? AppTheme.border : AppTheme.green,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        prod.esFotoGenerica
+                            ? Icons.image_outlined
+                            : Icons.photo_camera_back,
+                        size: 42,
+                        color: prod.esFotoGenerica
+                            ? AppTheme.gray
+                            : AppTheme.green,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        prod.esFotoGenerica
+                            ? 'Usando foto genérica de plantilla'
+                            : 'Foto real del local cargada ✓',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: prod.esFotoGenerica
+                              ? AppTheme.gray
+                              : AppTheme.green,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          setDialogState(() {
+                            prod.esFotoGenerica = false;
+                            prod.fotoUrl = 'foto_real_${prod.id}.jpg';
+                          });
+                          setState(() {});
+                        },
+                        icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                        label: Text(prod.esFotoGenerica
+                            ? 'Cambiar por foto real'
+                            : 'Sacar / elegir otra foto'),
+                      ),
+                    ],
                   ),
                 ),
-                child: Column(
-                  children: [
-                    Icon(
-                      prod.esFotoGenerica
-                          ? Icons.image_outlined
-                          : Icons.photo_camera_back,
-                      size: 42,
-                      color: prod.esFotoGenerica
-                          ? Colors.grey
-                          : AppTheme.successColor,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      prod.esFotoGenerica
-                          ? 'Usando foto genérica de plantilla'
-                          : 'Foto real del local cargada ✓',
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: prod.esFotoGenerica
-                            ? Colors.black54
-                            : AppTheme.successColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        setDialogState(() {
-                          prod.esFotoGenerica = false;
-                          prod.fotoUrl = 'foto_real_${prod.id}.jpg';
-                        });
-                        setState(() {});
-                      },
-                      icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                      label: Text(prod.esFotoGenerica
-                          ? 'Cambiar por foto real'
-                          : 'Sacar / elegir otra foto'),
-                    ),
-                  ],
+                const SizedBox(height: 16),
+                TextField(
+                  controller: precioCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Precio actual (\$)',
+                    border: OutlineInputBorder(),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: precioCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Precio actual (\$)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           actions: [
             TextButton(
@@ -490,6 +594,10 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
               child: const Text('Cancelar'),
             ),
             ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.dark,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
                 final nuevoPrecio = double.tryParse(precioCtrl.text);
                 if (nuevoPrecio != null && nuevoPrecio > 0) {
@@ -497,7 +605,7 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
                 }
                 Navigator.pop(ctx);
               },
-              child: const Text('Guardar cambios'),
+              child: const Text('Guardar'),
             ),
           ],
         ),
@@ -505,26 +613,42 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
     );
   }
 
-  // PESTAÑA 2: CATÁLOGO CON PLANTILLA RÁPIDA, STOCK REAL Y FOTO EDITABLE
   Widget _buildMenuTab() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        ElevatedButton.icon(
-          onPressed: _abrirPlantillaRapida,
-          icon: const Icon(Icons.bolt),
-          label: const Text('Carga rápida: agregar clásicos del rubro'),
+        SizedBox(
+          height: 48,
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.dark,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: _abrirPlantillaRapida,
+            icon: const Icon(Icons.bolt, color: AppTheme.lime),
+            label: const Text(
+              'Carga rápida: agregar clásicos del rubro',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         const Text(
-          'Tocá la foto o el producto para cargar foto real / editar precio. Usá el interruptor para pausar stock.',
-          style: TextStyle(fontSize: 12.5, color: Colors.black54),
+          'Tocá un producto para subir foto real o editar precio. Usá el switch para pausar stock.',
+          style: TextStyle(fontSize: 12.5, color: AppTheme.gray),
         ),
         const SizedBox(height: 12),
         ..._miComercio.productos.map((prod) {
-          return Card(
+          return Container(
             margin: const EdgeInsets.only(bottom: 10),
-            color: prod.disponible ? Colors.white : Colors.grey.shade100,
+            decoration: BoxDecoration(
+              color: prod.disponible ? Colors.white : Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.border),
+            ),
             child: ListTile(
               onTap: () => _editarProducto(prod),
               leading: Stack(
@@ -534,22 +658,21 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
                     height: 48,
                     decoration: BoxDecoration(
                       color: prod.esFotoGenerica
-                          ? Colors.orange.shade50
-                          : Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(10),
+                          ? AppTheme.light
+                          : AppTheme.highlightBg,
+                      borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: prod.esFotoGenerica
-                            ? Colors.orange.shade200
-                            : AppTheme.successColor,
+                            ? AppTheme.border
+                            : AppTheme.green,
                       ),
                     ),
                     child: Icon(
                       prod.esFotoGenerica
                           ? Icons.fastfood_outlined
                           : Icons.photo_camera_back,
-                      color: prod.esFotoGenerica
-                          ? AppTheme.primaryColor
-                          : AppTheme.successColor,
+                      color:
+                          prod.esFotoGenerica ? AppTheme.dark : AppTheme.green,
                     ),
                   ),
                   Positioned(
@@ -568,20 +691,22 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
               ),
               title: Text(
                 prod.nombre,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w800,
                   decoration:
                       prod.disponible ? null : TextDecoration.lineThrough,
-                  color: prod.disponible ? Colors.black87 : Colors.grey,
+                  color: prod.disponible ? AppTheme.dark : AppTheme.gray,
                 ),
               ),
               subtitle: Text(
-                '\$${prod.precio.toStringAsFixed(0)} • ${prod.esFotoGenerica ? 'Foto genérica (tocar para editar)' : 'Foto real ✓'}',
-                style: const TextStyle(fontSize: 12),
+                '\$${prod.precio.toStringAsFixed(0)} • ${prod.esFotoGenerica ? 'Foto genérica' : 'Foto real ✓'}',
+                style: const TextStyle(fontSize: 12, color: AppTheme.gray),
               ),
               trailing: Switch(
                 value: prod.disponible,
-                activeThumbColor: AppTheme.successColor,
+                activeThumbColor: AppTheme.green,
                 onChanged: (val) => setState(() => prod.disponible = val),
               ),
             ),

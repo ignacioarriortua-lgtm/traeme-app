@@ -4,7 +4,8 @@ import '../cliente/cliente_home_screen.dart';
 import '../cadete/cadete_home_screen.dart';
 import '../comercio/comercio_home_screen.dart';
 import '../admin/admin_home_screen.dart';
-
+import '../../widgets/motito_animada.dart';
+import '../../widgets/entrada_suave.dart';
 class RoleSelectorScreen extends StatelessWidget {
   const RoleSelectorScreen({super.key});
 
@@ -26,27 +27,9 @@ class RoleSelectorScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
-                Container(
-                  width: 112,
-                  height: 112,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppTheme.green.withValues(alpha: 0.18),
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 86,
-                      height: 86,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppTheme.green,
-                      ),
-                      child: const Center(
-                        child: Text('🛵', style: TextStyle(fontSize: 42)),
-                      ),
-                    ),
-                  ),
-                ),
+               const MotitoAnimada(),
+                  
+                 
                 const SizedBox(height: 16),
 
                 // LOGO traeme.ar
@@ -129,8 +112,9 @@ class RoleSelectorScreen extends StatelessWidget {
                   style: TextStyle(fontSize: 13.5, color: AppTheme.gray),
                 ),
                 const SizedBox(height: 18),
-
-                _RoleCard(
+EntradaSuave(
+  delayMs: 100, // En la segunda ponés 200, en la tercera 300, en la cuarta 400
+               child: _RoleCard(
                   emoji: '🛒',
                   title: 'Soy Vecino',
                   subtitle: 'Comercios, Farmacia y Mandado Libre',
@@ -145,11 +129,16 @@ class RoleSelectorScreen extends StatelessWidget {
                         builder: (_) => const ClienteHomeScreen(),
                       ),
                     );
+              
                   },
+                  
+                ),
                 ),
                 const SizedBox(height: 12),
-
-                _RoleCard(
+EntradaSuave(
+  delayMs: 200, // 200 en la segunda, 300 en la tercera, 400 en la cuarta
+   
+          child: _RoleCard(
                   emoji: '🛵',
                   title: 'Soy Cadete (Moto)',
                   subtitle: 'Radar GPS, Billetera Híbrida y papeles',
@@ -166,9 +155,11 @@ class RoleSelectorScreen extends StatelessWidget {
                     );
                   },
                 ),
+                ),
                 const SizedBox(height: 12),
-
-                _RoleCard(
+EntradaSuave(
+  delayMs: 300,
+               child: _RoleCard(
                   emoji: '🍔',
                   title: 'Soy Comercio',
                   subtitle: 'Pedidos entrantes, plantillas y stock real',
@@ -185,14 +176,17 @@ class RoleSelectorScreen extends StatelessWidget {
                     );
                   },
                 ),
+                ),
                 const SizedBox(height: 12),
 
-                _RoleCard(
-                  emoji: '🛡️',
-                  title: 'Administrador',
-                  subtitle: 'Aprobar pagos, cadetes y ver comisiones',
-                  badge: 'Control',
-                  badgeColor: AppTheme.dark.withValues(alpha: 0.08),
+                EntradaSuave(
+                  delayMs: 400,
+                  child: _RoleCard(
+                    emoji: '🛡️',
+                    title: 'Administrador',
+                    subtitle: 'Aprobar pagos, cadetes y ver comisiones',
+                    badge: 'Control',
+                    badgeColor: AppTheme.dark.withValues(alpha: 0.08),
                   badgeTextColor: AppTheme.dark,
                   iconBg: AppTheme.light,
                   onTap: () {
@@ -205,7 +199,8 @@ class RoleSelectorScreen extends StatelessWidget {
                   },
                 ),
 
-                const SizedBox(height: 28),
+                ),
+                const SizedBox(height: 24),
                 const Center(
                   child: Text(
                     '© 2026 traeme.ar • Tu delivery de confianza',
