@@ -5,7 +5,7 @@ import '../../models/producto.dart';
 import '../../services/mock_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/punto_vivo.dart';
-
+import '../../services/foto_service.dart';
 class ComercioHomeScreen extends StatefulWidget {
   const ComercioHomeScreen({super.key});
 
@@ -560,11 +560,13 @@ class _ComercioHomeScreenState extends State<ComercioHomeScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () {
+                     OutlinedButton.icon(
+                        onPressed: () async {
+                          final foto = await FotoService.elegirFoto(context);
+                          if (foto == null) return;
                           setDialogState(() {
                             prod.esFotoGenerica = false;
-                            prod.fotoUrl = 'foto_real_${prod.id}.jpg';
+                            prod.fotoUrl = foto.path;
                           });
                           setState(() {});
                         },

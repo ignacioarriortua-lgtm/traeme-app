@@ -4,7 +4,7 @@ import '../../models/pedido.dart';
 import '../../services/mock_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/punto_vivo.dart';
-
+import '../../services/foto_service.dart';
 class CadeteHomeScreen extends StatefulWidget {
   const CadeteHomeScreen({super.key});
 
@@ -927,14 +927,53 @@ class _CadeteHomeScreenState extends State<CadeteHomeScreen> {
                 style: const TextStyle(fontSize: 13, color: AppTheme.gray),
               ),
               const Divider(height: 24),
-              _DocCheckRow('DNI vigente', _cadete.tieneDni),
-              _DocCheckRow('Carnet de conducir', _cadete.tieneCarnet),
-              _DocCheckRow('Cédula de la moto', _cadete.tieneCedula),
-              _DocCheckRow('Seguro al día', _cadete.tieneSeguro),
-            ],
-          ),
+             _DocCheckRow(
+                label: 'DNI vigente',
+                ok: _cadete.tieneDni,
+                onTap: () async {
+                  final foto = await FotoService.elegirFoto(context);
+                  if (foto != null && mounted) {
+                    setState(() => _cadete.tieneDni = true);
+                  }
+                },
+              ),
+              _DocCheckRow(
+                label: 'Carnet de conducir',
+                ok: _cadete.tieneCarnet,
+                onTap: () async {
+                  final foto = await FotoService.elegirFoto(context);
+                  if (foto != null && mounted) {
+                    setState(() => _cadete.tieneCarnet = true);
+                  }
+                },
+              ),
+              _DocCheckRow(
+                label: 'Cédula de la moto',
+                ok: _cadete.tieneCedula,
+                onTap: () async {
+                  final foto = await FotoService.elegirFoto(context);
+                  if (foto != null && mounted) {
+                    setState(() => _cadete.tieneCedula = true);
+                  }
+                },
+              ),
+              _DocCheckRow(
+                label: 'Seguro al día',
+                ok: _cadete.tieneSeguro,
+                onTap: () async {
+                  final foto = await FotoService.elegirFoto(context);
+                  if (foto != null && mounted) {
+                    setState(() => _cadete.tieneSeguro = true);
+                  }
+                },
+              
+          
         ),
       ],
+
+    ),
+        ),
+        ],
     );
   }
 }
@@ -942,39 +981,48 @@ class _CadeteHomeScreenState extends State<CadeteHomeScreen> {
 class _DocCheckRow extends StatelessWidget {
   final String label;
   final bool ok;
+  final VoidCallback onTap;
 
-  const _DocCheckRow(this.label, this.ok);
+  const _DocCheckRow({
+    required this.label,
+    required this.ok,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Icon(
-            ok ? Icons.check_circle : Icons.radio_button_unchecked,
-            color: ok ? AppTheme.green : AppTheme.gray,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: AppTheme.dark,
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(
+              ok ? Icons.check_circle : Icons.upload_file,
+              color: ok ? AppTheme.green : AppTheme.gray,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.dark,
+                ),
               ),
             ),
-          ),
-          Text(
-            ok ? 'Verificado' : 'Pendiente',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: ok ? AppTheme.green : Colors.orange.shade700,
+            Text(
+              ok ? 'Verificado' : 'Subir foto',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: ok ? AppTheme.green : Colors.orange.shade700,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

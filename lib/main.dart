@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'theme/app_theme.dart';
-import 'screens/auth/role_selector_screen.dart';
+
+import 'screens/auth/login_screen.dart';
+// ...
 
 void main() {
   runApp(const TraemeApp());
@@ -15,7 +17,7 @@ class TraemeApp extends StatelessWidget {
       title: 'trae.me',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const RoleSelectorScreen(),
+      home: const LoginScreen(),
     );
   }
 }

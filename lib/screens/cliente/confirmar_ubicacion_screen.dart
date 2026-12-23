@@ -3,10 +3,12 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:geolocator/geolocator.dart';
+
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
+
+import '../../services/ubicacion_service.dart';
 class ConfirmarUbicacionScreen extends StatefulWidget {
   const ConfirmarUbicacionScreen({super.key});
 
@@ -47,32 +49,17 @@ class _ConfirmarUbicacionScreenState extends State<ConfirmarUbicacionScreen> {
   }
 
   // 1. Pide permiso y mueve el mapa al GPS real del vecino
+ // 1. Pide permiso y mueve el mapa al GPS real usando UbicacionService
   Future<void> _obtenerUbicacionGPS() async {
     setState(() => _cargandoGPS = true);
 
     try {
-      bool servicioActivo = await Geolocator.isLocationServiceEnabled();
-      if (!servicioActivo) {
-        _usarUbicacionPorDefecto('GPS desactivado. Mové el mapa a tu casa.');
-        return;
-      }
+      final pos = await UbicacionService.obtenerUbicacionActual();
 
-      LocationPermission permiso = await Geolocator.checkPermission();
-      if (permiso == LocationPermission.denied) {
-        permiso = await Geolocator.requestPermission();
-      }
-
-      if (permiso == LocationPermission.denied ||
-          permiso == LocationPermission.deniedForever) {
+      if (pos == null) {
         _usarUbicacionPorDefecto('Mové el mapa para marcar tu casa.');
         return;
       }
-
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-        ),
-      );
 
       final miPunto = LatLng(pos.latitude, pos.longitude);
       if (!mounted) return;

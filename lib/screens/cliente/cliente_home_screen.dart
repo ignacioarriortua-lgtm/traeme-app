@@ -8,7 +8,7 @@ import 'comercio_detalle_screen.dart';
 import 'confirmar_ubicacion_screen.dart';
 import 'mandado_libre_screen.dart';
 import 'mis_pedidos_screen.dart';
-
+import '../../services/ubicacion_service.dart';
 class ClienteHomeScreen extends StatefulWidget {
   const ClienteHomeScreen({super.key});
 
@@ -39,7 +39,15 @@ class _ClienteHomeScreenState extends State<ClienteHomeScreen> {
     super.dispose();
   }
 
-  Future<void> _abrirMapaUbicacion() async {
+ Future<void> _abrirMapaUbicacion() async {
+    // 1. Intentar obtener el GPS real antes de abrir el mapa
+    final pos = await UbicacionService.obtenerUbicacionActual();
+    if (pos != null) {
+      debugPrint('GPS real: ${pos.latitude}, ${pos.longitude}');
+    }
+
+    if (!mounted) return;
+
     final resultado = await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const ConfirmarUbicacionScreen()),

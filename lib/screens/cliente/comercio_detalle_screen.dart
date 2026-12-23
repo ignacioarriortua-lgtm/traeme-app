@@ -6,6 +6,7 @@ import '../../services/mock_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/punto_vivo.dart';
 import 'pedido_confirmado_screen.dart';
+import '../../services/foto_service.dart';
 
 class ComercioDetalleScreen extends StatefulWidget {
   final Comercio comercio;
@@ -995,7 +996,7 @@ class _ComercioDetalleScreenState extends State<ComercioDetalleScreen> {
     final direccionCtrl = TextEditingController(text: _direccionGuardada);
     MetodoPago metodoPago = MetodoPago.transferencia;
     bool direccionConfirmada = !_esDelivery || _direccionGuardada.isNotEmpty;
-
+String? comprobantePath;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1132,6 +1133,50 @@ class _ComercioDetalleScreenState extends State<ComercioDetalleScreen> {
                         onTap: () => setModalState(
                             () => metodoPago = MetodoPago.transferencia),
                       ),
+                      if (metodoPago == MetodoPago.transferencia) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.dark,
+                              side: BorderSide(
+                                color: comprobantePath != null
+                                    ? AppTheme.green
+                                    : AppTheme.border,
+                                width: comprobantePath != null ? 1.6 : 1,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                                horizontal: 14,
+                              ),
+                            ),
+                            onPressed: () async {
+                              final foto = await FotoService.elegirFoto(context);
+                              if (foto != null) {
+                                setModalState(() => comprobantePath = foto.path);
+                              }
+                            },
+                            icon: Icon(
+                              comprobantePath != null
+                                  ? Icons.check_circle
+                                  : Icons.upload_file,
+                              color: comprobantePath != null
+                                  ? AppTheme.green
+                                  : AppTheme.dark,
+                            ),
+                            label: Text(
+                              comprobantePath != null
+                                  ? 'Comprobante adjuntado ✓'
+                                  : 'Adjuntar comprobante de transferencia',
+                              style: const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 8),
                       _OpcionPagoTile(
                         titulo: 'Efectivo',
